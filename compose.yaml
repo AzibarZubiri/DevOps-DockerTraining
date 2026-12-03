@@ -5,22 +5,48 @@ services:
       POSTGRES_PASSWORD: secreto
       POSTGRES_DB: monitor
     volumes:
-      - datos:/var/lib/postgresql
+      - datos:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 3s
       retries: 5
     restart: unless-stopped
+    networks:
+      - backend
 
   app:
     build: .
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       DB_HOST: db
       DB_NAME: monitor
       DB_USER: postgres
       DB_PASSWORD: secreto
     restart: unless-stopped
+    networks:
+      - backend
+
+  adminer:
+    image: adminer
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    restart: unless-stopped
+    networks:
+      - frontend
+      - backend
+    ports:
+      - "8085:8080"
+
+
+networks:
+  backend:
+  frontend:
 
 volumes:
   datos:
